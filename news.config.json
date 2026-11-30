@@ -1,0 +1,172 @@
+{
+  "_help": "Somali-language news only. Set \"enabled\": true on a feed to use it. Run `node scripts/fetch-news.mjs --check` to test every feed (also the disabled ones) before enabling.",
+  "maxItems": 18,
+  "summaryMaxChars": 220,
+  "excludeUrlPatterns": [
+    "/bbc_somali_radio/"
+  ],
+  "labels": {
+    "news": "News",
+    "politics": "Politics",
+    "sports": "Sports",
+    "economy": "Economy",
+    "health": "Health",
+    "culture": "Culture"
+  },
+  "classify": {
+    "politics": [
+      "madaxweyne",
+      "ra'iisul wasaare",
+      "raisul wasaare",
+      "dowlad",
+      "doorasho",
+      "xildhibaan",
+      "baarlamaan",
+      "golaha",
+      "xisbi",
+      "siyaas",
+      "wasiir",
+      "shir ",
+      "heshiis",
+      "musharax",
+      "sharci",
+      "maxkamad",
+      "Trump",
+      "Villa Somalia",
+      "Muqdisho"
+    ],
+    "sports": [
+      "kubad",
+      "ciyaar",
+      "xulka",
+      "ciyaaryahan",
+      "horyaal",
+      "koob",
+      "tababare",
+      "garoon",
+      "Premier League",
+      "FIFA",
+      "olombik",
+      "orodyahan",
+      "goolhaye"
+    ],
+    "economy": [
+      "dhaqaal",
+      "ganacsi",
+      "canshuur",
+      "bangi",
+      "qiimaha",
+      "shidaal",
+      "saliid",
+      "lacag",
+      "maalgelin",
+      "suuq",
+      "ganacsade",
+      "dayn",
+      "dollar",
+      "doolar",
+      "dakhli"
+    ],
+    "health": [
+      "caafimaad",
+      "cudur",
+      "isbitaal",
+      "dhakhtar",
+      "tallaal",
+      "daawo",
+      "Ebola",
+      "cuntada",
+      "nafaqo",
+      "hooyo",
+      "bukaan",
+      "WHO",
+      "daaweyn",
+      "kansar",
+      "cudurka"
+    ],
+    "culture": [
+      "fanaan",
+      "muusig",
+      "heesaa",
+      "heeso",
+      "filim",
+      "dhaqan",
+      "gabay",
+      "suugaan",
+      "buug",
+      "abaal-marin",
+      "riwaayad",
+      "film",
+      "bandhig",
+      "qoraa",
+      "hal-abuur"
+    ]
+  },
+  "feeds": [
+    {
+      "enabled": true,
+      "source": "BBC Somali",
+      "key": "auto",
+      "limit": 60,
+      "url": "https://feeds.bbci.co.uk/somali/rss.xml"
+    },
+    {
+      "enabled": false,
+      "source": "Radio Ergo (Somali)",
+      "key": "auto",
+      "limit": 30,
+      "url": "https://radioergo.org/so/feed/",
+      "note": "unverified URL — test with --check"
+    },
+    {
+      "enabled": false,
+      "source": "SONNA (Somali)",
+      "key": "auto",
+      "limit": 30,
+      "url": "https://sonna.so/so/feed",
+      "note": "unverified URL — test with --check"
+    },
+    {
+      "enabled": false,
+      "source": "Goobjoog",
+      "key": "auto",
+      "limit": 30,
+      "url": "https://goobjoog.com/feed/",
+      "note": "unverified URL — test with --check"
+    },
+    {
+      "enabled": false,
+      "source": "Caasimada Online",
+      "key": "auto",
+      "limit": 30,
+      "url": "https://www.caasimada.net/feed/",
+      "note": "unverified URL — test with --check"
+    }
+  ],
+  "videos": {
+    "_help": "Video feeds. YouTube: https://www.youtube.com/feeds/videos.xml?channel_id=UC... (channel ID, not @handle). Any RSS with <enclosure>/<media:thumbnail> video items also works.",
+    "maxItems": 12,
+    "excludeShorts": true,
+    "feeds": [
+      {
+        "enabled": true,
+        "source": "BBC News Somali",
+        "limit": 8,
+        "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC_QuRsbRQpaC4iS8WlxW0NA"
+      },
+      {
+        "enabled": true,
+        "source": "SBC Somali TV",
+        "limit": 8,
+        "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC08whKX37ZuiGe8kjCImSmQ",
+        "note": "channel ID taken from a Wikipedia citation — test with --check"
+      },
+      {
+        "enabled": false,
+        "source": "Your own channel",
+        "limit": 8,
+        "url": "https://www.youtube.com/feeds/videos.xml?channel_id=PUT_YOUR_CHANNEL_ID_HERE"
+      }
+    ]
+  }
+}
