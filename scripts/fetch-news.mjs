@@ -1,10 +1,12 @@
 // Fetches Somali-language news AND videos from RSS/Atom feeds.
 // Writes data/news.js (+ .json) and data/videos.js (+ .json).
+// Also translates titles/summaries Somali -> English + Arabic (see "translate" in news.config.json).
 // Zero dependencies — needs Node 18+ (built-in fetch).
 //   node scripts/fetch-news.mjs [config.json]     fetch enabled feeds and write data/news.js
 //   node scripts/fetch-news.mjs --check           test ALL feeds (also disabled), write nothing
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -29,6 +31,98 @@ const clip = (s, max) => {
 };
 const cleanUrl = (u) => u.replace(/[?#].*$/, "");           // drop tracking params
 const excluded = (url) => (config.excludeUrlPatterns || []).some((p) => url.includes(p));
+
+
+/* ------------------------------ translation ------------------------------ */
+// Somali -> English/Arabic, done here (in the GitHub Action) so the page can switch language instantly.
+// Providers: "google-web" (keyless, unofficial)  |  "mymemory" (keyless, small free quota)
+//            "google" (official Cloud Translation — used automatically when GOOGLE_TRANSLATE_API_KEY is set)
+const tconf = { enabled: false, from: "so", to: ["en", "ar"], provider: "google-web", concurrency: 4, maxChars: 40000, ...(config.translate || {}) };
+const cachePath = resolve(root, ".cache", "translations.json");
+let cache = {};
+try { cache = JSON.parse(await readFile(cachePath, "utf8")); } catch { /* first run */ }
+const usedKeys = new Set();
+let charsSent = 0;
+const providerName = process.env.GOOGLE_TRANSLATE_API_KEY ? "google" : tconf.provider;
+const tkey = (text, lang) => createHash("sha1").update(`${tconf.from}>${lang}\n${text}`).digest("hex").slice(0, 24);
+
+async function jsonFetch(url, init) {
+  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+async function translateWithProvider(texts, to) {
+  const base = process.env.TRANSLATE_BASE_URL;   // (only used for testing)
+  if (providerName === "google") {
+    const out = [];
+    for (let i = 0; i < texts.length; i += 100) {
+      const d = await jsonFetch(`${base || "https://translation.googleapis.com"}/language/translate/v2?key=${encodeURIComponent(process.env.GOOGLE_TRANSLATE_API_KEY)}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ q: texts.slice(i, i + 100), source: tconf.from, target: to, format: "text" }),
+      });
+      out.push(...d.data.translations.map((t) => decode(t.translatedText)));
+    }
+    return out;
+  }
+  const one = async (text) => {
+    if (providerName === "mymemory") {
+      const email = process.env.MYMEMORY_EMAIL ? `&de=${encodeURIComponent(process.env.MYMEMORY_EMAIL)}` : "";
+      const d = await jsonFetch(`${base || "https://api.mymemory.translated.net"}/get?q=${encodeURIComponent(text)}&langpair=${tconf.from}|${to}${email}`);
+      if (Number(d.responseStatus) !== 200) throw new Error(d.responseDetails || "MyMemory error");
+      return decode(d.responseData.translatedText);
+    }
+    const d = await jsonFetch(`${base || "https://translate.googleapis.com"}/translate_a/single?client=gtx&sl=${tconf.from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`);
+    return d[0].map((seg) => seg[0]).join("");
+  };
+  const out = new Array(texts.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(tconf.concurrency, texts.length) }, async () => {
+    while (next < texts.length) {
+      const i = next++;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try { out[i] = await one(texts[i]); break; }
+        catch (e) {
+          if (attempt === 2) { out[i] = null; console.warn(`  translate failed (${to}): ${e.message}`); }
+          else await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+        }
+      }
+    }
+  }));
+  return out;
+}
+async function translateItems(items, fields) {
+  if (!tconf.enabled || !items.length) return;
+  for (const to of tconf.to) {
+    const need = [];
+    for (const it of items) for (const f of fields) {
+      const t = it[f];
+      if (t && !(tkey(t, to) in cache) && !need.includes(t)) need.push(t);
+    }
+    const batch = [];
+    for (const t of need) { if (charsSent + t.length > tconf.maxChars) break; charsSent += t.length; batch.push(t); }
+    if (batch.length) {
+      let res = [];
+      try { res = await translateWithProvider(batch, to); } catch (e) { console.warn(`🌐 ${to}: ${providerName} failed — ${e.message}`); }
+      let ok = 0;
+      batch.forEach((t, i) => { if (res[i]) { cache[tkey(t, to)] = res[i]; ok++; } });
+      console.log(`🌐 ${to}: translated ${ok}/${batch.length} new strings (${providerName})`);
+    }
+    for (const it of items) {
+      const tr = {};
+      for (const f of fields) {
+        const t = it[f]; if (!t) continue;
+        const k = tkey(t, to);
+        if (cache[k]) { tr[f] = cache[k]; usedKeys.add(k); }
+      }
+      if (tr.title) (it.i18n ||= {})[to] = tr;
+    }
+  }
+}
+async function saveCache() {
+  const pruned = Object.fromEntries(Object.entries(cache).filter(([k]) => usedKeys.has(k)));
+  await mkdir(dirname(cachePath), { recursive: true });
+  await writeFile(cachePath, JSON.stringify(pruned));
+}
 
 // keyword -> category (Somali + English keywords live in news.config.json)
 function classify(text) {
@@ -130,6 +224,7 @@ if (checkOnly) process.exit(0);
     .filter((v) => !seenV.has(v.id) && seenV.add(v.id))
     .slice(0, (config.videos && config.videos.maxItems) || 12);
   if (vitems.length) {
+    await translateItems(vitems, ["title"]);
     const vp = { generatedAt: new Date().toISOString(), items: vitems };
     await mkdir(resolve(root, "data"), { recursive: true });
     await writeFile(resolve(root, "data", "videos.json"), JSON.stringify(vp, null, 2) + "\n");
@@ -159,10 +254,13 @@ for (let round = 0; out.length < max; round++) {
 
 if (!out.length) {
   console.error("No items fetched from any enabled feed — keeping the previous data/news.js.");
+  await saveCache();
   process.exit(1);
 }
+await translateItems(out, ["title", "summary"]);
+await saveCache();
 
-const payload = { generatedAt: new Date().toISOString(), language: "so", source: [...new Set(out.map((x) => x.source))].join(", "), items: out };
+const payload = { generatedAt: new Date().toISOString(), language: "so", translation: tconf.enabled ? { from: tconf.from, to: tconf.to, provider: providerName } : null, source: [...new Set(out.map((x) => x.source))].join(", "), items: out };
 const dataDir = resolve(root, "data");
 await mkdir(dataDir, { recursive: true });
 await writeFile(resolve(dataDir, "news.json"), JSON.stringify(payload, null, 2) + "\n");
