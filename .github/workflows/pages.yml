@@ -29,13 +29,23 @@ jobs:
         with:
           node-version: 20
 
-      - name: Fetch latest Somali news -> data/news.js
+      # keeps already-translated strings between runs (fewer translation requests)
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: translations-${{ github.run_id }}
+          restore-keys: translations-
+
+      - name: Fetch latest Somali news + videos, translate -> data/*.js
         run: node scripts/fetch-news.mjs
+        env:
+          # optional: add this secret to use the official Google Cloud Translation API
+          GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
 
       - name: Build site folder
         run: |
           mkdir _site
-          rsync -a --exclude '.git' --exclude '.github' --exclude '_site' --exclude 'scripts' --exclude 'README.md' ./ _site/
+          rsync -a --exclude '.git' --exclude '.github' --exclude '_site' --exclude '.cache' --exclude 'scripts' --exclude 'README.md' ./ _site/
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
