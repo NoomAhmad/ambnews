@@ -57,6 +57,24 @@ Other RSS feeds with video items (`<enclosure>` or `<media:thumbnail>`) work too
 
 Test everything with `node scripts/fetch-news.mjs --check`.
 
+## Auto-translation (Somali -> English + Arabic)
+When someone switches to English or Arabic, every headline, summary, ticker line and video title switches too. The translation is done ahead of time by the GitHub Action (not in the visitor's browser), so switching is instant and nothing is sent from your visitors' devices. The hero line then says "machine-translated from Somali".
+
+- Already-translated strings are cached between runs (`.cache`, via `actions/cache`), so each 30-minute run only translates *new* stories.
+- If a translation fails, that story simply stays in Somali.
+- Settings: `"translate"` in `news.config.json` (`enabled`, `to`, `provider`, `maxChars`).
+
+| Provider | Notes |
+|---|---|
+| `google-web` (default) | no key needed; unofficial Google endpoint, so it can be rate-limited or change without notice |
+| `mymemory` | no key; free daily quota is small |
+| official Google Cloud Translation | **most reliable.** Add a repository secret named `GOOGLE_TRANSLATE_API_KEY` (Settings -> Secrets and variables -> Actions -> New repository secret). It is used automatically; a few hundred headlines a day cost only cents. |
+
+Machine translation of Somali is not perfect — names and idioms can come out wrong. Keep the Somali original available (it is, via the language switch).
+
+## Header
+The top menu is frosted glass, slides away when you scroll down so people can read, and slides back as soon as you scroll up (or reach the top, or click in the search box). Styles: `.site-header` in `css/style.css`.
+
 ## Customise
 - Brand / contacts / default language (`"en"`, `"so"`, `"ar"`): `site.config.js`
 - Wording and translations: `js/content.js` (`cz` = interface strings)
