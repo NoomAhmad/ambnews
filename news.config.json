@@ -1,5 +1,16 @@
 {
   "_help": "Somali-language news only. Set \"enabled\": true on a feed to use it. Run `node scripts/fetch-news.mjs --check` to test every feed (also the disabled ones) before enabling.",
+  "translate": {
+    "enabled": true,
+    "from": "so",
+    "to": [
+      "en",
+      "ar"
+    ],
+    "provider": "google-web",
+    "maxChars": 40000,
+    "_help": "Auto-translate Somali titles/summaries to English + Arabic during the GitHub Action. provider: google-web (keyless) | mymemory (keyless, small quota). For best reliability add a GOOGLE_TRANSLATE_API_KEY secret (see README) and the official Google API is used automatically."
+  },
   "maxItems": 18,
   "summaryMaxChars": 220,
   "excludeUrlPatterns": [
