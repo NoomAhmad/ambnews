@@ -2059,7 +2059,7 @@ a{
 @keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 
 /* ---- Latest videos section ---- */
-#videos{scroll-margin-top:230px}
+#videos{scroll-margin-top:90px}
 .vid-media{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#050b18 0%,#102a4d 60%,#C8102E 150%);overflow:hidden}
 .vid-media iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vid-btn{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:none;cursor:pointer;display:block}
@@ -2069,3 +2069,14 @@ a{
 .vid-play{display:flex;width:56px;height:56px;align-items:center;justify-content:center;border-radius:9999px;background:var(--red);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4);outline:4px solid rgba(255,255,255,.3);transition:transform .2s}
 .vid-btn:hover .vid-play{transform:scale(1.1)}
 .vid-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:48px;line-height:1.5}
+
+/* ---- glass header that hides on scroll down ---- */
+.site-header{transition:transform .38s cubic-bezier(.22,.8,.24,1),background-color .3s,box-shadow .3s;will-change:transform}
+.site-header.is-hidden{transform:translateY(-105%);box-shadow:none}
+.site-header.is-glass{
+  background-color:rgba(251,250,247,.62);background-color:color-mix(in srgb,var(--paper) 60%,transparent);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  border-bottom-color:rgba(255,255,255,.35);
+  box-shadow:0 10px 30px -12px rgba(7,20,38,.28),inset 0 -1px 0 rgba(255,255,255,.35)}
+.site-header.is-glass>div:first-child{background-color:rgba(7,20,38,.72);background-color:color-mix(in srgb,var(--navy) 72%,transparent)}
+@media (prefers-reduced-motion:reduce){.site-header{transition:none}}
